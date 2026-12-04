@@ -8,6 +8,7 @@ import type { AppMode } from '@/lib/research-gateway';
 import type { Dataset, ResearchThread } from '@/types/research';
 import { CashFlowComparison, EvidenceTable, ProfitabilityTable } from '@/components/research-evidence-table';
 import { DetailDialog } from '@/components/ui/dialog';
+import { MarketPerformanceChart } from '@/components/financial-charts';
 
 function groupLimitations(messages: string[]) {
   const groups = new Map<string, Set<string>>();
@@ -37,6 +38,7 @@ export function ResearchReport({ thread, data, onEvidence, mode, review }: { thr
       && (item.data.quality as { usable?: boolean } | undefined)?.usable !== false);
     const income = usable.find(item => item.toolName === 'get_financial_summary');
     const cashFlow = usable.find(item => item.toolName === 'get_fuyao_cash_flow' || item.toolName === 'get_cash_flow');
+    const marketPerformance = usable.find(item => item.data.dataset === 'crypto_performance' || item.data.dataset === 'us_time_series');
     const market = usable.find(item => item.toolName === 'get_market_snapshot');
     const valuation = usable.find(item => item.toolName === 'get_valuation_snapshot');
     const financeFirst = ['profitability', 'comprehensive'].includes(thread.researchScope?.type ?? '');
@@ -75,6 +77,7 @@ export function ResearchReport({ thread, data, onEvidence, mode, review }: { thr
           </div>}
           {!mainFinding && <p>{report.executiveSummary}</p>}
           {Boolean(report.comparisons?.length) && <PeriodComparison rows={report.comparisons ?? []} />}
+          {marketPerformance && <MarketPerformanceChart evidence={marketPerformance} />}
           {income && cashFlow && <CashFlowComparison income={income} cashFlow={cashFlow} onEvidence={onEvidence} />}
         </div>
         <div className="report-body">
@@ -184,7 +187,7 @@ export function FindingContent({ finding, evidence }: {
     return [{ ...row, source, id: `${item.id}-${ref.collection ?? 'records'}-${ref.record_index}` }];
   });
   return <>
-    <p className="mt-1">{finding.kind && <strong className={finding.kind === 'gap' ? 'mr-2 text-sm text-amber-900' : 'mr-2 text-sm text-slate-600'}>{kindLabel[finding.kind]}</strong>}{finding.statement}</p>
+    <p className="mt-1 whitespace-pre-wrap">{finding.kind && <strong className={finding.kind === 'gap' ? 'mr-2 text-sm text-amber-900' : 'mr-2 text-sm text-slate-600'}>{kindLabel[finding.kind]}</strong>}{finding.statement}</p>
     <div className="flex flex-wrap items-center gap-1">
       {(sources.length > 0 || Boolean(finding.claims?.length || finding.limitations?.length)) &&
         <button type="button" className="citation" onClick={() => setOpen(true)} aria-label={`${excerpts.length ? '查看原文摘录' : '查看依据'} · ${finding.task}`}>

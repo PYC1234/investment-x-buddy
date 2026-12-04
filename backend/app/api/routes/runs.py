@@ -194,6 +194,19 @@ async def followup(run_id: str, body: FollowupRequest, request: Request, service
     if len(question) < 2:
         raise HTTPException(422, "请输入完整的追问。")
     user = request.state.user
+    from app.services.multi_asset import MODE, answer_multi_asset_question
+    if run["planner_mode"] == MODE:
+        from app.services.symbols import SymbolResolutionError
+        try:
+            result = answer_multi_asset_question(run, question, service.registry)
+        except (SymbolResolutionError, ValueError) as exc:
+            raise HTTPException(422, str(exc) if isinstance(exc, SymbolResolutionError) else "追问的数据范围或格式无效。") from exc
+        if body.draft:
+            if not result["draft_goal"]:
+                raise HTTPException(409, "当前追问没有可生成的补查计划。")
+            limit(service.store, "research-create:" + user["id"], service.settings.max_run_requests_per_hour, seconds=3600)
+            result["plan"] = await service.create_run(CreateRunRequest(goal=result["draft_goal"], thread_id=run["thread_id"]), owner_id=user["id"])
+        return result
     evidence = service.get_evidence(run_id)
     symbol = next((task["arguments"].get("symbol") for task in run["tasks"] if task["arguments"].get("symbol")), None)
     focus = service.get_memory(run["thread_id"]).get("followup_focus", {})

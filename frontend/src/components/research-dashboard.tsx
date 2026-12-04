@@ -242,7 +242,7 @@ export function ResearchDashboard() {
           {(active.tab === 'Research' || documents.hasDocuments) && <>
             {documents.messages}
             {!documents.hasDocuments && !isStart && <>
-              <ResearchReport thread={active} data={data} onEvidence={setEvidenceId} mode={mode} review={mode === 'api' && active.plannerMode !== 'periodic_filing' &&
+              <ResearchReport thread={active} data={data} onEvidence={setEvidenceId} mode={mode} review={mode === 'api' && !['periodic_filing', 'multi_asset'].includes(active.plannerMode ?? '') &&
                 <ResearchReview key={active.remoteRunId ?? active.id} thread={active}
                   onRefresh={() => active.remoteRunId ? refreshRun(active.remoteRunId, active.id) : Promise.resolve()} />} />
               {data && <details className="card chart-disclosure">

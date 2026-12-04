@@ -1,8 +1,37 @@
 'use client';
 import { useState } from 'react';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartNoAxesCombined, Info, LoaderCircle } from 'lucide-react';
-import type { Dataset, DataState } from '@/types/research';
+import type { Dataset, DataState, ResearchEvidence } from '@/types/research';
+
+export function MarketPerformanceChart({ evidence }: { evidence: ResearchEvidence }) {
+  const times = evidence.data.close_times;
+  const series = evidence.data.records;
+  if (!Array.isArray(times) || times.length < 2 || !Array.isArray(series) || !series.length ||
+      series.some(row => !Array.isArray(row.close_prices) || row.close_prices.length !== times.length || row.close_prices[0] <= 0)) return null;
+  const crypto = evidence.data.dataset === 'crypto_performance';
+  const colors = ['#315a94', '#177e68', '#aa5b22'];
+  const points = times.map((time, index) => ({
+    time: String(time).slice(0, 16).replace('T', ' '),
+    ...Object.fromEntries(series.map(row => [row.symbol, Number((100 * row.close_prices[index] / row.close_prices[0]).toFixed(3))])),
+  }));
+  return <section className="answer-metrics" aria-label="归一化收盘价走势">
+    <h4>收盘价走势（起点 = 100）</h4>
+    <p className="text-sm text-slate-600">{crypto ? `Binance 现货 · ${evidence.data.interval} · UTC` : 'Twelve Data · 美股日线 · 交易所日期'}</p>
+    <div className="chart-box">
+      <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+        <LineChart data={points}>
+          <CartesianGrid vertical={false} stroke="#edf0f4" />
+          <XAxis dataKey="time" minTickGap={24} tick={{ fontSize: 10 }} />
+          <YAxis domain={['auto', 'auto']} tick={{ fontSize: 10 }} />
+          <Tooltip />
+          <Legend />
+          {series.map((row, index) => <Line key={row.symbol} dataKey={row.symbol} stroke={colors[index]} dot={false} isAnimationActive={false} />)}
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  </section>;
+}
 
 export function FinancialMetrics({ data, state }: { data: Dataset | null; state: DataState }) { return <div className="metrics-grid">{['市盈率 PE (TTM)', '市净率 PB', '净资产收益率 ROE'].map((label, i) => <section className="metric-card" key={label}><div>{label}<Info size={13} /></div><p>{state === 'loading' ? '···' : state === 'empty' || !data ? '—' : data.metrics[i].value}<span>{state === 'ready' && data && data.metrics[i].value !== '—' ? (i === 2 ? '%' : '倍') : ''}</span></p><footer><span className="metric-line" />{data?.metrics[i].note || '等待样本'}<span>{!data ? '等待数据' : data.metrics[i].value === '—' ? '未提供' : data.isDemo === false ? '接口数据' : '演示值'}</span></footer></section>)}</div>; }
 function ChartState({ state }: { state: DataState }) { return <div className="chart-empty">{state === 'loading' ? <LoaderCircle className="animate-spin" size={24} /> : <ChartNoAxesCombined size={28} />}<strong>{state === 'loading' ? '正在载入证据数据' : '暂无可展示的数据'}</strong><small>{state === 'loading' ? '等待后端返回数据' : '接口未提供该项数据时不绘制虚构曲线'}</small></div>; }

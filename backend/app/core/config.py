@@ -53,6 +53,7 @@ class Settings(BaseSettings):
     fuyao_api_key: SecretStr | None = Field(
         default=None, validation_alias="FUYAO_API_KEY"
     )
+    twelve_data_api_key: SecretStr | None = Field(default=None, validation_alias="TWELVE_DATA_API_KEY")
     database_url: SecretStr | None = Field(
         default=None, validation_alias="DATABASE_URL"
     )

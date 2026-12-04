@@ -7,6 +7,7 @@ from uuid import uuid4
 from app.core.errors import AppError
 from app.services.evidence_quality import assess_evidence
 from app.services.jobs import owns
+from app.services.multi_asset_data import TOOLS as MULTI_ASSET_TOOLS
 from app.services.official_filings import OFFICIAL_FILING_TOOL
 from app.services.periodic_filings import PERIODIC_TOOL
 from app.services.tools import ToolExecutionError
@@ -92,7 +93,7 @@ async def execute(service, run_id, retry_ids, token):
                             or (args.kind != 'latest' and result['report_kind'] != args.kind)
                             or result['coverage'] != args.coverage or result['is_demo']):
                         raise ToolExecutionError('财报证据与已批准的标的或报告期不一致。', retryable=False)
-                elif result.get('is_demo') is False and task['tool_name'] != OFFICIAL_FILING_TOOL and result.get('data_label') not in {'IMPORTED PUBLIC SOURCES', 'USER UPLOADED REPORT'}:
+                elif result.get('is_demo') is False and task['tool_name'] not in MULTI_ASSET_TOOLS | {OFFICIAL_FILING_TOOL} and result.get('data_label') not in {'IMPORTED PUBLIC SOURCES', 'USER UPLOADED REPORT'}:
                     result['quality'] = assess_evidence(task['tool_name'], result, task['arguments']['symbol'])
             except asyncio.TimeoutError:
                 error = 'Tool timed out; underlying read-only request may finish without being committed'

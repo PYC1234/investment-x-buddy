@@ -32,10 +32,11 @@ class DeepSeekPlanner:
             raise RuntimeError("DeepSeek planner is selected but its configuration is incomplete.")
         from app.services.research_sources import SUPPLEMENT_TOOLS, available_sources
         from app.services.periodic_filings import PERIODIC_TOOL
+        from app.services.multi_asset_data import TOOLS as MULTI_ASSET_TOOLS
         symbol = resolve_symbol(goal)
         sources = available_sources(self.settings.research_data_dir, symbol)
         tool_specs = [item for item in self.registry.schemas()
-                      if item['name'] not in {'read_uploaded_annual_report', 'find_official_annual_report', PERIODIC_TOOL}
+                      if item['name'] not in MULTI_ASSET_TOOLS | {'read_uploaded_annual_report', 'find_official_annual_report', PERIODIC_TOOL}
                       and (item['name'] not in SUPPLEMENT_TOOLS or item['name'] in sources)]
         instruction = (
             "Create a bounded investment research plan. Use only supplied tools and their actual data coverage. "

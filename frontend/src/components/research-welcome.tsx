@@ -12,10 +12,10 @@ export function ResearchWelcome({ onStart, onUpload, onMenu }: { onStart: () => 
   return <section className="research-welcome" aria-labelledby="welcome-title">
     <div>
       <Button className="mobile-only mb-3" size="icon" variant="ghost" onClick={onMenu} aria-label="打开研究侧栏"><Menu /></Button>
-      <h1 id="welcome-title">A 股投研工作台</h1>
-      <p>查行情、估值和财报，核对数据口径与原文。也可以上传 PDF 或 CSV，直接针对手里的资料提问。</p>
+      <h1 id="welcome-title">投资研究工作台</h1>
+      <p>研究 A 股财报、加密资产收益风险、美股行情与参考汇率。每份报告都可回查数据来源，也支持上传 PDF 或 CSV。</p>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={onStart}>开始 A 股研究 <ArrowRight size={15} /></Button>
+        <Button type="button" onClick={onStart}>开始研究 <ArrowRight size={15} /></Button>
         <Button type="button" variant="outline" onClick={onUpload}><Upload size={15} /> 上传资料分析</Button>
       </div>
     </div>

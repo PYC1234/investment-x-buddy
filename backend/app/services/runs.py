@@ -114,6 +114,10 @@ class RunService:
         from app.services.official_filings import OFFICIAL_FILING_TOOL
         from app.services.periodic_filings import PERIODIC_TOOL
         from app.services.report_period import period_name, report_scope
+        from app.services.multi_asset import build_multi_asset_plan
+
+        if not request.annual_scope and (multi_asset := build_multi_asset_plan(request.goal, self.registry)):
+            return multi_asset
 
         period = report_scope(request.goal) if PERIODIC_TOOL in self.registry.names() else None
         if request.annual_scope and period:
@@ -187,6 +191,7 @@ class RunService:
 
     async def revise_plan(self, run_id: str, revision: RevisePlanRequest) -> dict[str, Any]:
         from app.services.annual_update import AnnualScopeError
+        from app.services.multi_asset import MODE as MULTI_ASSET_MODE, revise_multi_asset_window
         from app.schemas.research import AnnualScope
         from app.services.planner import PlanResult
 
@@ -203,7 +208,22 @@ class RunService:
         previous_tools = {task["tool_name"]: task["title"] for task in run["plan"]["tasks"]}
         if not excluded <= previous_tools.keys():
             raise AppError(status_code=422, code="unknown_excluded_tool", message="只能取消当前计划里的工具。")
-        if feedback and self.settings.llm_configured:
+        if feedback and run["planner_mode"] == MULTI_ASSET_MODE:
+            try:
+                window_goal = revise_multi_asset_window(goal, feedback)
+                if window_goal is None:
+                    goal, removed = self._apply_plan_feedback(goal, feedback, run["plan"]["tasks"])
+                    excluded.update(removed)
+                else:
+                    goal = window_goal
+            except SymbolResolutionError as exc:
+                raise AppError(status_code=422, code="invalid_revised_scope", message=str(exc)) from exc
+            except AppError as exc:
+                if exc.code != "unsupported_plan_feedback":
+                    raise
+                raise AppError(status_code=422, code=exc.code,
+                               message="可以输入「改为近 30 天」，或直接编辑上方研究要求后生成新版计划。") from exc
+        elif feedback and self.settings.llm_configured:
             from app.services.plan_feedback import interpret_feedback
             try:
                 interpretation, model_prompt, model_completion = await interpret_feedback(
@@ -520,6 +540,9 @@ class RunService:
         evidence = self.get_evidence(run_id)
         if run['planner_mode'] == 'periodic_filing':
             return self._finish_periodic_report(run, evidence, status, stop_reason)
+        from app.services.multi_asset import MODE, build_multi_asset_report
+        if run['planner_mode'] == MODE:
+            return build_multi_asset_report(run, evidence, status, stop_reason)
         report = self._build_report(run_id, status, stop_reason)
         report['research_review'] = review_research(run['goal'], run['tasks'], evidence, self.registry,
             self.settings.research_data_dir, run['supplement_rounds'], self.settings.max_supplement_rounds,
@@ -943,6 +966,8 @@ def build_run_service(settings: Settings) -> RunService:
     registry = build_fuyao_registry(settings.fuyao_api_key) if settings.finance_provider_configured else build_tool_registry()
     from app.services.research_sources import register_source_tools
     register_source_tools(registry, settings.research_data_dir)
+    from app.services.multi_asset import register_multi_asset_tools
+    register_multi_asset_tools(registry, settings)
     from app.services.official_filings import register_official_filings
     from app.services.periodic_filings import register_periodic_filings
     register_periodic_filings(registry)

@@ -27,6 +27,20 @@ Investment X Buddy 是面向个人投资研究者的 AI Agent 工作台。用户
 - Demo Mode 与 FastAPI 模式的明确视觉区分
 - PE、PB、ROE、价格和财务趋势可视化；Fixture 数据始终标为 DEMO DATA
 
+### FinAgent 能力迁入
+
+从 X Buddy 首页输入问题，多资产与知识查询沿用同一套工具审批、证据和追问流程。
+
+| 示例输入 | 数据和结果 |
+| --- | --- |
+| 比较 BTC 和 ETH 最近 90 天的收益、波动和回撤 | Binance 已收盘现货 K 线，对齐时间后计算区间收益、年化波动、最大回撤和夏普比率 |
+| BTC 当前价格和 24 小时成交量是多少？ | Binance 滚动 24 小时现货快照 |
+| 2025-01-05 的 100 美元能换多少人民币？ | Frankfurter 参考汇率与实际公布日 |
+| 美股 AAPL 近 30 个交易日走势，以及最近 EPS | Twelve Data 日线和每股收益，另支持报价与公司资料 |
+| 夏普比率怎么计算？ | 检索 FinAgent 迁入的本地金融概念条目，报告附上知识原文 |
+
+加密现货支持 BTC、ETH、SOL、BNB、ADA、XRP、DOGE 的 USDT 交易对，每次最多比较三项。美股需要在后端配置 `TWELVE_DATA_API_KEY`，可用字段取决于 API 权限。典型追问「近 30 天呢」可沿用当前标的并生成待审批的补查计划。知识库当前按词检索，未启用向量索引。
+
 ## Agent Harness
 
 ```text

@@ -87,8 +87,9 @@ function evidencePeriod(item: ApiEvidence): string {
 }
 function mapEvidence(item: ApiEvidence): ResearchEvidence {
   const quality = item.data.quality as { status?: string; issues?: { message: string }[] } | undefined;
-  const limitation = [item.data.missing_information, ...(quality?.issues?.map(issue => issue.message) ?? [])].filter(Boolean).join('；');
-  return { id: item.id, title: item.title, type: item.tool_name, period: evidencePeriod(item), detail: JSON.stringify(item.data, null, 2), limitation: limitation || (item.is_demo ? 'FIXTURE / DEMO DATA；并非实时金融数据。' : '质量未检查；扶摇接口时间不保证为成交时间，尚未交叉核验。'), isDemo: item.is_demo, toolName: item.tool_name, data: item.data };
+  const warnings = Array.isArray(item.data.warnings) ? item.data.warnings.filter(value => typeof value === 'string') : [];
+  const limitation = [item.data.missing_information, ...(quality?.issues?.map(issue => issue.message) ?? []), ...warnings].filter(Boolean).join('；');
+  return { id: item.id, title: item.title, type: item.tool_name, period: evidencePeriod(item), detail: JSON.stringify(item.data, null, 2), limitation: limitation || (item.is_demo ? 'FIXTURE / DEMO DATA；并非实时金融数据。' : '证据以来源记录为准，尚未独立交叉核验。'), isDemo: item.is_demo, toolName: item.tool_name, data: item.data };
 }
 function mapFinding({ evidence_ids, ...finding }: ApiFinding) {
   return { ...finding, evidenceIds: evidence_ids };
@@ -129,12 +130,17 @@ export function applyBundle(thread: ResearchThread, bundle: RunBundle): Research
   const mappedEvidence = bundle.evidence.map(mapEvidence);
   const calls: ToolCall[] = bundle.toolCalls.map(call => ({ id: call.id, toolName: call.tool_name, attempt: call.attempt, status: call.status, durationMs: call.duration_ms, error: call.error }));
   const latest = bundle.checkpoints.at(-1);
-  const code = String(tasks.find(task => typeof task.arguments.symbol === 'string')?.arguments.symbol ?? thread.code);
+  const multiAsset = run.planner_mode === 'multi_asset';
+  const multiCodes = [...new Set(tasks.flatMap(({ arguments: args }) =>
+    Array.isArray(args.symbols) ? args.symbols.filter(symbol => typeof symbol === 'string')
+      : typeof args.symbol === 'string' ? [args.symbol]
+        : typeof args.base === 'string' && typeof args.quote === 'string' ? [`${args.base}/${args.quote}`] : []))];
+  const code = multiAsset ? multiCodes.join(' · ') : String(tasks.find(task => typeof task.arguments.symbol === 'string')?.arguments.symbol ?? thread.code);
   const companyNames: Record<string, string> = { '600519.SH': '贵州茅台', '300750.SZ': '宁德时代', '000001.SZ': '平安银行', '000858.SZ': '五粮液', '600036.SH': '招商银行', '601318.SH': '中国平安' };
   const totalLatency = calls.reduce((sum, call) => sum + call.durationMs, 0) / 1000;
   return {
     ...thread, remoteRunId: run.id, remoteThreadId: run.thread_id, remoteUpdatedAt: run.updated_at, goal: run.goal, title: run.goal.slice(0, 60),
-    company: companyNames[code] ?? (code || '尚未指定证券'), code, sector: code === '600519.SH' || code === '000858.SZ' ? '食品饮料' : code === '300750.SZ' ? '电池' : ['000001.SZ', '600036.SH', '601318.SH'].includes(code) ? '金融' : '',
+    company: multiAsset ? (code || '金融知识') : companyNames[code] ?? (code || '尚未指定证券'), code, sector: code === '600519.SH' || code === '000858.SZ' ? '食品饮料' : code === '300750.SZ' ? '电池' : ['000001.SZ', '600036.SH', '601318.SH'].includes(code) ? '金融' : '',
     status: uiStatus(run.status), apiStatus: run.status, approval: run.status === 'REJECTED' ? 'rejected' : run.status === 'PENDING_APPROVAL' ? 'pending' : run.approval ? 'approved' : 'pending',
     step: tasks.filter(task => task.status === 'COMPLETED').length, planVersion: run.plan_version, plannerMode: run.planner_mode,
     researchScope: run.plan ? { type: run.plan.research_type ?? 'comprehensive', scope: run.plan.scope ?? [], limitations: run.plan.limitations ?? [], revisionNote: run.plan.revision_note } : undefined,
@@ -145,7 +151,7 @@ export function applyBundle(thread: ResearchThread, bundle: RunBundle): Research
     events: bundle.events.map(event => ({ id: event.id, time: new Date(event.created_at).toLocaleTimeString('zh-CN', { hour12: false }), title: event.event_type, detail: JSON.stringify(event.data), kind: eventKind(event.event_type), tokens: 0, latency: Number(event.data.duration_ms ?? 0) / 1000 })),
     checkpoint: latest ? { step: tasks.filter(task => task.status === 'COMPLETED').length, calls: calls.length, tokens: run.usage.total_tokens, latency: totalLatency, approval: run.approval ? 'approved' : 'pending', sequence: latest.sequence, beforeChars: latest.before_chars, afterChars: latest.after_chars } : null,
     recovered: bundle.events.some(event => event.event_type === 'run.resumed'), updated: new Date(run.updated_at).toLocaleTimeString('zh-CN', { hour12: false }),
-    apiDataset: evidenceDataset(bundle.evidence, bundle.report), loading: false,
+    apiDataset: multiAsset ? null : evidenceDataset(bundle.evidence, bundle.report), loading: false,
   };
 }
 

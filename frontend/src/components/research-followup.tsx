@@ -39,7 +39,7 @@ export function ResearchFollowup({ thread, visible }: { thread: ResearchThread; 
   const tail = useRef<HTMLDivElement>(null);
   const scrollOnAnswer = useRef(false);
   const last = turns.at(-1);
-  const completedRunIds = turns.flatMap(({ supplementId }) => supplementId && research[supplementId]?.apiReport
+  const completedRunIds = turns.flatMap(({ supplementId, answer }) => supplementId && answer.draft_kind !== 'knowledge' && research[supplementId]?.apiReport
     && ['COMPLETE', 'PARTIAL'].includes(research[supplementId]?.apiStatus ?? '') ? [supplementId] : []);
   const contextRunId = completedRunIds.at(-1) ?? rootRunId;
   const evidence = new Map([...(thread.apiEvidence ?? []), ...Object.values(research).flatMap(run => run.apiEvidence ?? [])]

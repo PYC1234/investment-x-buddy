@@ -106,7 +106,7 @@ export function ResearchPlan({ thread, expanded, setExpanded, onAction, onRevise
     {mode === 'api' && steps.length > 0 && <section className="card p-5" aria-label="本次研究确认">
       <h2 className="mb-3 font-semibold">本次研究确认</h2>
       <dl className="space-y-2 text-sm">
-        <div><dt className="inline text-slate-500">研究标的：</dt><dd className="inline">{thread.company} · {thread.code} · 沪深 A 股</dd></div>
+        <div><dt className="inline text-slate-500">研究标的：</dt><dd className="inline">{thread.plannerMode === 'multi_asset' ? thread.company : `${thread.company} · ${thread.code} · 沪深 A 股`}</dd></div>
         <div><dt className="inline text-slate-500">研究重点：</dt><dd className="inline">{({profitability: '盈利能力', valuation: '估值分析', risk: '风险线索', comprehensive: '综合研究'} as Record<string, string>)[thread.researchScope?.type ?? 'comprehensive'] ?? '综合研究'}</dd></div>
         {(periodicScope || thread.tasks?.some(task => task.toolName === 'get_financial_summary')) && <div><dt className="inline text-slate-500">财报期间：</dt><dd className="inline">{periodicScope ?? (fiscalYear ? `${fiscalYear} 财年，对照 ${fiscalYear - 1} 财年` : '最新可用年度，由数据接口返回结果确认')}</dd></div>}
         {!periodicScope && <div><dt className="inline text-slate-500">数据范围：</dt><dd className="inline">{thread.researchScope?.scope.length ? thread.researchScope.scope.join('；') : steps.map(step => step.title).join('；')}</dd></div>}
